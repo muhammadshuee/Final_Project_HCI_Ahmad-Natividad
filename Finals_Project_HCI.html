@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transport Tracking System</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a6b3c;
+    --primary-light: #2d9b59;
+    --primary-pale: #e8f5ee;
+    --accent: #f4a224;
+    --accent-light: #fff3dc;
+    --danger: #e03c3c;
+    --danger-light: #fdeaea;
+    --text: #1a2233;
+    --text-muted: #6b7a90;
+    --border: #d6dfe8;
+    --bg: #f0f4f8;
+    --white: #ffffff;
+    --card-shadow: 0 2px 16px rgba(26,107,60,0.10);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .phone-wrapper { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .screen-label {
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 13px;
+    color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase;
+  }
+  .phone {
+    width: 380px; min-height: 720px; background: var(--white);
+    border-radius: 36px;
+    box-shadow: 0 8px 48px rgba(26,107,60,0.18), 0 2px 8px rgba(0,0,0,0.08);
+    overflow: hidden; position: relative; border: 6px solid #e2e8f0;
+  }
+  .screen { display: none; flex-direction: column; height: 100%; min-height: 708px; }
+  .screen.active { display: flex; }
+
+  .home-header {
+    background: linear-gradient(135deg, var(--primary) 60%, var(--primary-light));
+    padding: 28px 24px 22px; color: white; position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .home-header::before {
+    content: ''; position: absolute; top: -30px; right: -30px;
+    width: 130px; height: 130px; background: rgba(255,255,255,0.07); border-radius: 50%;
+  }
+  .home-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .app-logo { display: flex; align-items: center; gap: 10px; }
+  .app-logo .icon-circle {
+    width: 42px; height: 42px; background: rgba(255,255,255,0.2); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .app-title { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 18px; line-height: 1.1; }
+  .app-subtitle { font-size: 11px; opacity: 0.8; }
+  .notif-btn {
+    width: 36px; height: 36px; background: rgba(255,255,255,0.18); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    cursor: pointer; border: none; color: white;
+  }
+  .home-tagline { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+  .quick-card {
+    background: var(--white); border-radius: var(--radius); margin: -18px 16px 0;
+    padding: 16px; box-shadow: var(--card-shadow); display: flex; gap: 10px;
+    position: relative; z-index: 2; flex-shrink: 0;
+  }
+  .quick-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .quick-item + .quick-item { border-left: 1px solid var(--border); }
+  .qi-icon { font-size: 20px; }
+  .qi-label { font-size: 10px; color: var(--text-muted); font-weight: 500; text-align: center; }
+  .qi-value { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 13px; color: var(--text); text-align: center; }
+
+  .home-body { flex: 1; padding: 18px 16px 16px; overflow-y: auto; }
+  .section-title {
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 13px;
+    color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px;
+  }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .menu-card {
+    background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 16px 14px; display: flex; flex-direction: column; align-items: flex-start;
+    gap: 8px; cursor: pointer; transition: all 0.18s; text-align: left; font-family: inherit;
+  }
+  .menu-card:hover, .menu-card:active {
+    border-color: var(--primary); background: var(--primary-pale);
+    transform: translateY(-1px); box-shadow: 0 4px 16px rgba(26,107,60,0.12);
+  }
+  .mc-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .mc-icon.green { background: var(--primary-pale); }
+  .mc-icon.orange { background: var(--accent-light); }
+  .mc-icon.blue { background: #e8f0fe; }
+  .mc-icon.purple { background: #f3e8ff; }
+  .mc-label { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 13px; color: var(--text); }
+  .mc-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+  .cta-btn {
+    width: 100%; background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white; border: none; border-radius: var(--radius); padding: 16px;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 16px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    gap: 10px; transition: all 0.18s; box-shadow: 0 4px 16px rgba(26,107,60,0.25); margin-bottom: 14px;
+  }
+  .cta-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,107,60,0.3); }
+
+  .bottom-nav {
+    background: var(--white); border-top: 1.5px solid var(--border);
+    display: flex; padding: 10px 0 8px; flex-shrink: 0;
+  }
+  .bn-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 3px; cursor: pointer; padding: 4px; border: none;
+    background: none; font-family: inherit; transition: color 0.15s;
+  }
+  .bn-icon { font-size: 20px; }
+  .bn-label { font-size: 10px; font-weight: 600; color: var(--text-muted); }
+  .bn-item.active .bn-label { color: var(--primary); }
+
+  .screen-header {
+    background: var(--white); padding: 16px 20px; display: flex;
+    align-items: center; gap: 12px; border-bottom: 1.5px solid var(--border); flex-shrink: 0;
+  }
+  .back-btn {
+    width: 36px; height: 36px; background: var(--bg); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    cursor: pointer; border: none; transition: background 0.15s;
+  }
+  .back-btn:hover { background: var(--primary-pale); }
+  .screen-header-title { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 17px; color: var(--text); }
+  .screen-header-sub { font-size: 11px; color: var(--text-muted); }
+
+  .form-body { flex: 1; padding: 18px 18px 0; overflow-y: auto; }
+  .helper-banner {
+    background: #e8f0fe; border-radius: var(--radius-sm); padding: 10px 14px;
+    font-size: 12px; color: #3b5bdb; display: flex; align-items: flex-start;
+    gap: 8px; margin-bottom: 16px; line-height: 1.5;
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 13px;
+    color: var(--text); margin-bottom: 6px; display: flex; align-items: center; gap: 4px;
+  }
+  .req { color: var(--danger); }
+  .form-select {
+    width: 100%; padding: 11px 14px; border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--text); background: var(--white); appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a90' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; cursor: pointer; transition: border-color 0.15s;
+  }
+  .form-select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,107,60,0.10); }
+  .form-select.error { border-color: var(--danger); background-color: var(--danger-light); }
+  .form-select.valid { border-color: var(--primary); }
+  .inline-error { font-size: 11px; color: var(--danger); margin-top: 5px; display: none; align-items: center; gap: 4px; }
+  .inline-error.show { display: flex; }
+  .tracking-indicator {
+    background: linear-gradient(135deg, var(--primary-pale), #d4edda);
+    border: 1.5px dashed var(--primary-light); border-radius: var(--radius-sm);
+    padding: 12px 14px; margin: 14px 0;
+    display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--primary); font-weight: 600;
+  }
+  .pulse-dot {
+    width: 10px; height: 10px; background: var(--primary-light);
+    border-radius: 50%; animation: pulse 1.4s ease-in-out infinite; flex-shrink: 0;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(0.8);} }
+  .form-actions {
+    display: flex; gap: 10px; padding: 14px 18px 18px;
+    background: var(--white); border-top: 1.5px solid var(--border); flex-shrink: 0;
+  }
+  .btn-cancel {
+    flex: 1; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--white); font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 14px;
+    color: var(--text-muted); cursor: pointer; transition: all 0.15s;
+  }
+  .btn-cancel:hover { background: var(--bg); }
+  .btn-submit {
+    flex: 2; padding: 12px; border: none; border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px;
+    color: white; cursor: pointer; transition: all 0.18s; box-shadow: 0 3px 10px rgba(26,107,60,0.2);
+  }
+  .btn-submit:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; box-shadow: none; }
+  .btn-submit:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 5px 15px rgba(26,107,60,0.28); }
+  .req-note { font-size: 11px; color: var(--text-muted); text-align: center; padding: 6px 0 0; }
+
+  .confirm-header {
+    background: linear-gradient(135deg, var(--primary) 60%, var(--primary-light));
+    padding: 28px 24px 36px; display: flex; flex-direction: column; align-items: center;
+    gap: 10px; position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .confirm-header::before {
+    content: ''; position: absolute; bottom: -20px; left: -20px;
+    width: 100px; height: 100px; background: rgba(255,255,255,0.06); border-radius: 50%;
+  }
+  .check-circle {
+    width: 64px; height: 64px; background: rgba(255,255,255,0.22); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes popIn { from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;} }
+  .confirm-title { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 20px; color: white; }
+  .confirm-subtitle { font-size: 13px; color: rgba(255,255,255,0.82); text-align: center; }
+  .ref-badge {
+    background: rgba(255,255,255,0.18); border-radius: 20px; padding: 5px 14px;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 12px;
+    color: white; letter-spacing: 1px; margin-top: 4px;
+  }
+  .confirm-card {
+    background: var(--white); border-radius: var(--radius); margin: -18px 16px 0;
+    box-shadow: var(--card-shadow); overflow: hidden; position: relative; z-index: 2; flex-shrink: 0;
+  }
+  .confirm-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 11px 16px; border-bottom: 1px solid var(--border);
+  }
+  .confirm-row:last-child { border-bottom: none; }
+  .cr-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .cr-value { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 13px; color: var(--text); text-align: right; }
+  .cr-value.highlight { color: var(--primary); font-size: 14px; }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--primary-pale); color: var(--primary);
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+  }
+  .status-dot { width:6px;height:6px;background:var(--primary-light);border-radius:50%;animation:pulse 1.2s ease-in-out infinite; }
+  .confirm-actions { flex:1; padding: 16px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+  .btn-action {
+    width:100%; padding:13px; border-radius:var(--radius-sm);
+    font-family:'Nunito',sans-serif; font-weight:700; font-size:14px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    gap:8px; transition:all 0.16s; border:none;
+  }
+  .btn-action.primary { background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:white; box-shadow:0 3px 10px rgba(26,107,60,0.2); }
+  .btn-action.primary:hover { transform:translateY(-1px); box-shadow:0 5px 15px rgba(26,107,60,0.28); }
+  .btn-action.secondary { background:var(--bg); color:var(--text); border:1.5px solid var(--border); }
+  .btn-action.secondary:hover { background:var(--primary-pale); border-color:var(--primary); }
+  .btn-action.outline-warn { background:var(--accent-light); color:#b45a00; border:1.5px solid #f4a224; }
+  .btn-action.outline-warn:hover { background:#ffe9c2; }
+
+  .map-container { flex:1; position:relative; overflow:hidden; }
+  .stop-popup {
+    position:absolute; background:white; border-radius:10px; padding:8px 12px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.18); font-size:11px; color:var(--text);
+    pointer-events:none; opacity:0; transition:opacity 0.2s; white-space:nowrap; z-index:10;
+    border-left: 3px solid var(--primary);
+  }
+  .stop-popup.visible { opacity:1; }
+  .stop-popup strong { display:block; font-family:'Nunito',sans-serif; font-weight:800; font-size:12px; color:var(--text); }
+  .stop-popup span { color:var(--text-muted); }
+
+  .help-body { flex:1; padding:18px; overflow-y:auto; }
+  .help-section { margin-bottom:20px; }
+  .help-section-title {
+    font-family:'Nunito',sans-serif; font-weight:800; font-size:13px;
+    color:var(--primary); margin-bottom:10px; display:flex; align-items:center; gap:6px;
+    text-transform:uppercase; letter-spacing:0.5px;
+  }
+  .help-step {
+    display:flex; gap:12px; align-items:flex-start;
+    background:var(--bg); border-radius:var(--radius-sm); padding:12px; margin-bottom:8px;
+  }
+  .help-step-num {
+    width:26px; height:26px; background:var(--primary); color:white; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Nunito',sans-serif; font-weight:900; font-size:13px; flex-shrink:0;
+  }
+  .help-step-text { font-size:12px; color:var(--text); line-height:1.6; }
+  .help-step-text strong { font-family:'Nunito',sans-serif; font-weight:700; display:block; margin-bottom:2px; }
+  .help-tip {
+    background:var(--accent-light); border-left:3px solid var(--accent);
+    border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+    padding:10px 12px; margin-bottom:8px; font-size:12px; color:#7a4800; line-height:1.5;
+  }
+  .help-faq { background:var(--white); border:1.5px solid var(--border); border-radius:var(--radius-sm); margin-bottom:8px; overflow:hidden; }
+  .help-faq-q {
+    padding:12px; font-family:'Nunito',sans-serif; font-weight:700; font-size:12px;
+    color:var(--text); cursor:pointer; display:flex; justify-content:space-between;
+    align-items:center; transition:background 0.15s;
+  }
+  .help-faq-q:hover { background:var(--primary-pale); }
+  .help-faq-a {
+    padding:0 12px; font-size:12px; color:var(--text-muted); line-height:1.6;
+    max-height:0; overflow:hidden; transition:max-height 0.3s ease, padding 0.3s;
+  }
+  .help-faq-a.open { max-height:200px; padding:0 12px 12px; }
+  .faq-arrow { transition:transform 0.3s; font-size:11px; flex-shrink:0; }
+  .faq-arrow.open { transform:rotate(180deg); }
+
+  .toast {
+    position:fixed; bottom:30px; left:50%;
+    transform:translateX(-50%) translateY(60px);
+    background:#1a2233; color:white; padding:10px 20px;
+    border-radius:20px; font-size:13px; font-weight:600;
+    z-index:999; transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); white-space:nowrap;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+
+  .nav-dots { display:flex; gap:8px; justify-content:center; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--border); transition:all 0.2s; cursor:pointer; }
+  .dot.active { background:var(--primary); width:20px; border-radius:4px; }
+
+  @keyframes spinBounce {
+    0%   { transform: rotate(-15deg) scale(1); }
+    50%  { transform: rotate(10deg) scale(1.1); }
+    100% { transform: rotate(-5deg) scale(0.95); }
+  }
+
+  .stop-card {
+    display:flex; align-items:center; gap:12px;
+    background:var(--white); border:1.5px solid var(--border);
+    border-radius:var(--radius); padding:13px 14px; margin-bottom:10px;
+    cursor:pointer; transition:all 0.18s;
+  }
+  .stop-card:hover { border-color:var(--primary); background:var(--primary-pale); transform:translateY(-1px); box-shadow:0 3px 12px rgba(26,107,60,0.1); }
+  .stop-card-left { position:relative; flex-shrink:0; width:18px; display:flex; align-items:center; justify-content:center; }
+  .stop-dot { width:14px; height:14px; border-radius:50%; border:2px solid white; box-shadow:0 0 0 2px rgba(0,0,0,0.08); flex-shrink:0; }
+  .stop-pulse { position:absolute; width:24px; height:24px; border-radius:50%; background:#1a6b3c; opacity:0; animation:pulseGreen 1.8s ease-in-out infinite; top:50%; left:50%; transform:translate(-50%,-50%); }
+  @keyframes pulseGreen { 0%,100%{opacity:0;transform:translate(-50%,-50%) scale(0.8);} 50%{opacity:0.22;transform:translate(-50%,-50%) scale(1.5);} }
+  .stop-card-body { flex:1; min-width:0; }
+  .stop-name { font-family:'Nunito',sans-serif; font-weight:800; font-size:13px; color:var(--text); margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stop-meta { font-size:11px; color:var(--text-muted); margin-bottom:2px; }
+  .stop-routes { font-size:10px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .you-badge { background:var(--primary); color:white; padding:1px 7px; border-radius:10px; font-size:9px; font-weight:700; margin-left:5px; vertical-align:middle; }
+  .stop-eta-box { flex-shrink:0; width:46px; height:46px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .stop-eta-num { font-family:'Nunito',sans-serif; font-weight:900; font-size:17px; line-height:1; }
+  .stop-eta-label { font-size:9px; font-weight:700; opacity:0.75; }
+
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<div class="phone-wrapper">
+  <div class="nav-dots">
+    <div class="dot active" onclick="goTo(1)" title="Home"></div>
+    <div class="dot" onclick="goTo(2)" title="Track Vehicle"></div>
+    <div class="dot" onclick="goTo(3)" title="Confirmation"></div>
+    <div class="dot" onclick="goTo(4)" title="Nearby Stops Map"></div>
+    <div class="dot" onclick="goTo(5)" title="Help"></div>
+    <div class="dot" onclick="goTo(6)" title="Full Map"></div>
+  </div>
+
+  <div class="phone">
+
+    <!-- SCREEN 1: HOME -->
+    <div class="screen active" id="screen1">
+      <div class="home-header">
+        <div class="home-header-top">
+          <div class="app-logo">
+            <div class="icon-circle">🚌</div>
+            <div>
+              <div class="app-title">Transport Tracker</div>
+              <div class="app-subtitle">Barangay Transit System</div>
+            </div>
+          </div>
+          <button class="notif-btn" onclick="showToast('🔔 No new notifications')">🔔</button>
+        </div>
+        <div class="home-tagline">Check nearby jeepneys and tricycles in real time.</div>
+      </div>
+
+      <div class="quick-card">
+        <div class="quick-item">
+          <span class="qi-icon">📍</span>
+          <span class="qi-label">Location</span>
+          <span class="qi-value">San Beda</span>
+        </div>
+        <div class="quick-item">
+          <span class="qi-icon">🚌</span>
+          <span class="qi-label">Vehicle</span>
+          <span class="qi-value">Jeepney</span>
+        </div>
+        <div class="quick-item">
+          <span class="qi-icon">⏱️</span>
+          <span class="qi-label">Quick ETA</span>
+          <span class="qi-value" style="color:var(--primary)">8 min</span>
+        </div>
+      </div>
+
+      <div class="home-body">
+        <button class="cta-btn" onclick="goTo(2)"><span>📡</span> Track My Ride</button>
+
+        <div class="section-title">Quick Access</div>
+        <div class="menu-grid">
+          <button class="menu-card" onclick="goTo(2)">
+            <div class="mc-icon green">🔍</div>
+            <div class="mc-label">Track Vehicle</div>
+            <div class="mc-desc">Find jeepney or tricycle ETA</div>
+          </button>
+          <button class="menu-card" onclick="showToast('🔔 No active delays right now')">
+            <div class="mc-icon orange">⚠️</div>
+            <div class="mc-label">Delay Updates</div>
+            <div class="mc-desc">Check traffic & route delays</div>
+          </button>
+          <button class="menu-card" onclick="goTo(4)">
+            <div class="mc-icon blue">📍</div>
+            <div class="mc-label">Nearby Stops</div>
+            <div class="mc-desc">View stops around you</div>
+          </button>
+          <button class="menu-card" onclick="goTo(5)">
+            <div class="mc-icon purple">❓</div>
+            <div class="mc-label">Help</div>
+            <div class="mc-desc">How to use this system</div>
+          </button>
+        </div>
+
+        <div style="background:var(--accent-light);border-radius:var(--radius-sm);padding:12px 14px;display:flex;gap:10px;align-items:flex-start;">
+          <span style="font-size:16px">📶</span>
+          <div>
+            <div style="font-family:'Nunito',sans-serif;font-weight:700;font-size:12px;color:#b45a00">Weak Signal Mode</div>
+            <div style="font-size:11px;color:#b45a00;margin-top:2px">ETA updates may be delayed. Last synced 2 min ago.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <button class="bn-item active"><span class="bn-icon">🏠</span><span class="bn-label">Home</span></button>
+        <button class="bn-item" onclick="goTo(2)"><span class="bn-icon">🔍</span><span class="bn-label">Track</span></button>
+        <button class="bn-item" onclick="goTo(6)"><span class="bn-icon">🗺️</span><span class="bn-label">Map</span></button>
+        <button class="bn-item" onclick="goTo(5)"><span class="bn-icon">❓</span><span class="bn-label">Help</span></button>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: TRACK FORM -->
+    <div class="screen" id="screen2">
+      <div class="screen-header">
+        <button class="back-btn" onclick="goTo(1)">←</button>
+        <div>
+          <div class="screen-header-title">Track Vehicle</div>
+          <div class="screen-header-sub">Fill in the required fields</div>
+        </div>
+      </div>
+
+      <div class="form-body">
+        <div class="helper-banner">
+          <span>ℹ️</span>
+          <span>Please fill in the required fields marked with <strong>*</strong>. Choose the correct stop and route to get accurate ETA results.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Vehicle Type <span class="req">*</span></label>
+          <select class="form-select" id="vehicleType" onchange="validate()">
+            <option value="">-- Select Vehicle Type --</option>
+            <option value="jeepney">🚌 Jeepney</option>
+            <option value="tricycle">🛺 Tricycle</option>
+          </select>
+          <div class="inline-error" id="err-vehicle">⚠️ Please select a vehicle type.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Current Stop <span class="req">*</span></label>
+          <select class="form-select" id="currentStop" onchange="validate()">
+            <option value="">-- Select Current Stop --</option>
+            <option value="sanbeda">San Beda University</option>
+            <option value="mendiola">Mendiola</option>
+            <option value="lacson">Lacson Ave</option>
+            <option value="espana">España Blvd</option>
+            <option value="legarda">Legarda</option>
+            <option value="recto">Recto</option>
+            <option value="greenhills">Greenhills</option>
+            <option value="ortigas">Ortigas</option>
+          </select>
+          <div class="inline-error" id="err-stop">⚠️ Current stop is required.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Destination / Route <span class="req">*</span></label>
+          <select class="form-select" id="destination" onchange="validate()">
+            <option value="">-- Select Destination / Route --</option>
+            <option value="legarda">Legarda</option>
+            <option value="quiapo">Quiapo</option>
+            <option value="recto">Recto</option>
+            <option value="divisoria">Divisoria</option>
+            <option value="magsaysay">Magsaysay Boulevard</option>
+            <option value="espana">España</option>
+            <option value="naia">NAIA (Airport)</option>
+            <option value="cubao">Cubao</option>
+            <option value="robinsons">Robinsons Magnolia</option>
+            <option value="shangrila">Shangri-La Plaza EDSA</option>
+            <option value="moa">MOA Complex</option>
+            <option value="megamall">SM Megamall</option>
+            <option value="rockwell">Rockwell Power Plant</option>
+            <option value="antipolo">Antipolo</option>
+            <option value="greenhills">Greenhills Mall</option>
+            <option value="estancia">Estancia Mall</option>
+            <option value="stopshop">Stop &amp; Shop</option>
+          </select>
+          <div class="inline-error" id="err-dest">⚠️ Please select a destination.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Preferred Terminal / Waiting Area</label>
+          <select class="form-select" id="terminal">
+            <option value="">-- Select Preferred Terminal / Waiting Area --</option>
+            <option value="legarda-stop">Legarda Waiting Stop</option>
+            <option value="recto-terminal">Recto Jeep Terminal</option>
+            <option value="lrt-legarda">LRT Legarda Station</option>
+            <option value="stopnshop">Stop n' Shop / Old Sta. Mesa Waiting Stop</option>
+            <option value="cubao-bus">Cubao Bus Terminal</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notification Option</label>
+          <select class="form-select" id="notifOption" onchange="handleNotif(this.value)">
+            <option value="">-- Select Notification Option --</option>
+            <option value="push">Push Notification</option>
+            <option value="sms">SMS Alert</option>
+            <option value="none">No Notification</option>
+          </select>
+          <div id="notifBanner" style="display:none;margin-top:8px;border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;line-height:1.5;"></div>
+        </div>
+
+        <div class="tracking-indicator" id="trackingInd" style="display:none;">
+          <div class="pulse-dot"></div>
+          <span>🛰️ Tracking in progress...</span>
+        </div>
+      </div>
+
+      <div>
+        <p class="req-note" id="reqNote">* Required fields must be filled to continue</p>
+        <div class="form-actions">
+          <button class="btn-cancel" onclick="resetForm()">Cancel</button>
+          <button class="btn-submit" id="submitBtn" disabled onclick="submitForm()">Submit ›</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: CONFIRMATION -->
+    <div class="screen" id="screen3">
+      <div class="confirm-header">
+        <div class="check-circle">✅</div>
+        <div class="confirm-title">Tracking Confirmed!</div>
+        <div class="confirm-subtitle">Your vehicle tracking request was<br>submitted successfully.</div>
+        <div class="ref-badge" id="refNum">REF: TTS-2026-041</div>
+      </div>
+
+      <div class="confirm-card">
+        <div class="confirm-row">
+          <span class="cr-label">🚌 Vehicle Type</span>
+          <span class="cr-value" id="r-vehicle">Jeepney</span>
+        </div>
+        <div class="confirm-row">
+          <span class="cr-label" id="r-vehicle-type-label">🚌 Jeepney Type</span>
+          <span class="cr-value" id="r-vehicle-subtype">Traditional</span>
+        </div>
+        <div class="confirm-row">
+          <span class="cr-label">🔢 Plate Number</span>
+          <span class="cr-value" id="r-plate">ABC-1234</span>
+        </div>
+        <div class="confirm-row">
+          <span class="cr-label">🗺️ Route</span>
+          <span class="cr-value" id="r-route">Legarda</span>
+        </div>
+        <div class="confirm-row">
+          <span class="cr-label">⏱️ Estimated Arrival</span>
+          <span class="cr-value highlight" id="r-eta">5 minutes</span>
+        </div>
+        <div class="confirm-row">
+          <span class="cr-label">📍 Status</span>
+          <span class="cr-value"><span class="status-badge"><span class="status-dot"></span>On the way</span></span>
+        </div>
+        <div class="confirm-row">
+          <span class="cr-label">⚠️ Delay Notice</span>
+          <span class="cr-value" style="color:var(--primary)">No active delay</span>
+        </div>
+      </div>
+
+      <div class="confirm-actions">
+        <button class="btn-action primary" onclick="resetAll()">🔄 Track Another Ride</button>
+        <button class="btn-action secondary" onclick="goTo(1)">🏠 Return Home</button>
+        <button class="btn-action outline-warn" onclick="showToast('🔔 Delay updates loaded')">🔔 View Delay Updates</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: NEARBY STOPS LIST -->
+    <div class="screen" id="screen4">
+      <div class="screen-header">
+        <button class="back-btn" onclick="goTo(1)">←</button>
+        <div>
+          <div class="screen-header-title">Nearby Stops</div>
+          <div class="screen-header-sub">6 stops within your area</div>
+        </div>
+        <button onclick="goTo(6)" style="margin-left:auto;background:var(--primary-pale);border:none;border-radius:8px;padding:6px 12px;font-family:'Nunito',sans-serif;font-weight:700;font-size:11px;color:var(--primary);cursor:pointer;">🗺️ Full Map</button>
+      </div>
+
+      <div style="padding:12px 16px 0;flex-shrink:0;">
+        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:15px;">🔍</span>
+          <input type="text" placeholder="Search stops..." oninput="filterStops(this.value)" style="border:none;background:none;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;flex:1;"/>
+        </div>
+      </div>
+
+      <div style="padding:10px 16px 0;flex-shrink:0;">
+        <div style="background:var(--primary-pale);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;gap:10px;">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--primary);flex-shrink:0;animation:pulseGreen 1.5s ease-in-out infinite;"></div>
+          <div style="font-size:12px;color:var(--primary);font-weight:600;">📍 Your location: San Beda University, Mendiola</div>
+        </div>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;padding:12px 16px 16px;" id="stopsListContainer">
+
+        <div class="stop-card" data-name="San Beda University Stop">
+          <div class="stop-card-left">
+            <div class="stop-dot" style="background:#1a6b3c;"></div>
+            <div class="stop-pulse"></div>
+          </div>
+          <div class="stop-card-body">
+            <div class="stop-name">San Beda University Stop <span class="you-badge">You are here</span></div>
+            <div class="stop-meta">🚌 Jeepney · 🛺 Tricycle</div>
+            <div class="stop-routes">Legarda · Recto · Quiapo · Divisoria</div>
+          </div>
+          <div class="stop-eta-box" style="background:#e8f5ee;color:#1a6b3c;">
+            <div class="stop-eta-num">2</div>
+            <div class="stop-eta-label">min</div>
+          </div>
+        </div>
+
+        <div class="stop-card" data-name="Lacson Ave Stop">
+          <div class="stop-card-left"><div class="stop-dot" style="background:#7950f2;"></div></div>
+          <div class="stop-card-body">
+            <div class="stop-name">Lacson Ave Stop</div>
+            <div class="stop-meta">🚌 Jeepney</div>
+            <div class="stop-routes">España · Lacson · Quiapo</div>
+          </div>
+          <div class="stop-eta-box" style="background:#f3e8ff;color:#7950f2;">
+            <div class="stop-eta-num">4</div>
+            <div class="stop-eta-label">min</div>
+          </div>
+        </div>
+
+        <div class="stop-card" data-name="Mendiola Stop">
+          <div class="stop-card-left"><div class="stop-dot" style="background:#2d9b59;"></div></div>
+          <div class="stop-card-body">
+            <div class="stop-name">Mendiola Stop</div>
+            <div class="stop-meta">🚌 Jeepney</div>
+            <div class="stop-routes">España Blvd · Quiapo · Divisoria</div>
+          </div>
+          <div class="stop-eta-box" style="background:#e8f5ee;color:#2d9b59;">
+            <div class="stop-eta-num">5</div>
+            <div class="stop-eta-label">min</div>
+          </div>
+        </div>
+
+        <div class="stop-card" data-name="Legarda Waiting Stop">
+          <div class="stop-card-left"><div class="stop-dot" style="background:#2d9b59;"></div></div>
+          <div class="stop-card-body">
+            <div class="stop-name">Legarda Waiting Stop</div>
+            <div class="stop-meta">🚌 Jeepney</div>
+            <div class="stop-routes">Recto · Quiapo · España</div>
+          </div>
+          <div class="stop-eta-box" style="background:#e8f5ee;color:#2d9b59;">
+            <div class="stop-eta-num">6</div>
+            <div class="stop-eta-label">min</div>
+          </div>
+        </div>
+
+        <div class="stop-card" data-name="LRT Legarda Station">
+          <div class="stop-card-left"><div class="stop-dot" style="background:#3b5bdb;"></div></div>
+          <div class="stop-card-body">
+            <div class="stop-name">LRT Legarda Station</div>
+            <div class="stop-meta">🚇 LRT Line 1 · 🚌 Jeepney</div>
+            <div class="stop-routes">Baclaran · Roosevelt · Central</div>
+          </div>
+          <div class="stop-eta-box" style="background:#e8f0fe;color:#3b5bdb;">
+            <div class="stop-eta-num">8</div>
+            <div class="stop-eta-label">min</div>
+          </div>
+        </div>
+
+        <div class="stop-card" data-name="Stop n' Shop / Old Sta. Mesa">
+          <div class="stop-card-left"><div class="stop-dot" style="background:#f4a224;"></div></div>
+          <div class="stop-card-body">
+            <div class="stop-name">Stop n'Shop / Old Sta. Mesa</div>
+            <div class="stop-meta">🚌 Jeepney · 🛺 Tricycle</div>
+            <div class="stop-routes">Recto · Divisoria · Quiapo</div>
+          </div>
+          <div class="stop-eta-box" style="background:#fff3dc;color:#b45a00;">
+            <div class="stop-eta-num">10</div>
+            <div class="stop-eta-label">min</div>
+          </div>
+        </div>
+
+        <div id="noStopsMsg" style="display:none;text-align:center;padding:40px 20px;color:var(--text-muted);font-size:13px;">
+          😕 No stops found matching your search.
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 5: HELP -->
+    <div class="screen" id="screen5">
+      <div class="screen-header">
+        <button class="back-btn" onclick="goTo(1)">←</button>
+        <div>
+          <div class="screen-header-title">Help Center</div>
+          <div class="screen-header-sub">How to use Transport Tracker</div>
+        </div>
+      </div>
+
+      <div class="help-body">
+
+        <div class="help-section">
+          <div class="help-section-title">📡 How to Track a Vehicle</div>
+          <div class="help-step">
+            <div class="help-step-num">1</div>
+            <div class="help-step-text">
+              <strong>Open the Home Screen</strong>
+              Tap <em>"Track My Ride"</em> or select <em>"Track Vehicle"</em> from the Quick Access menu.
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">2</div>
+            <div class="help-step-text">
+              <strong>Select Your Vehicle Type</strong>
+              Choose between <em>Jeepney</em> or <em>Tricycle</em> depending on what you want to ride.
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">3</div>
+            <div class="help-step-text">
+              <strong>Enter Your Current Stop</strong>
+              Select where you are right now — e.g., San Beda University, Legarda, or Recto.
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">4</div>
+            <div class="help-step-text">
+              <strong>Choose Your Destination</strong>
+              Pick your route or destination from the dropdown. Options range from nearby stops to far destinations like NAIA or Cubao.
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">5</div>
+            <div class="help-step-text">
+              <strong>Tap Submit</strong>
+              The system will show the estimated arrival time, vehicle status, and a tracking reference number.
+            </div>
+          </div>
+        </div>
+
+        <div class="help-section">
+          <div class="help-section-title">📍 Using the Nearby Stops Map</div>
+          <div class="help-step">
+            <div class="help-step-num">1</div>
+            <div class="help-step-text">
+              <strong>Open Nearby Stops</strong>
+              Tap <em>"Nearby Stops"</em> on the home screen or the 🗺️ map icon on the bottom navigation bar.
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">2</div>
+            <div class="help-step-text">
+              <strong>Tap Any Stop Pin</strong>
+              Tap a colored pin to view the stop name, vehicle type available, and estimated arrival time.
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">3</div>
+            <div class="help-step-text">
+              <strong>Read the Legend</strong>
+              Use the color guide at the bottom-left of the map to identify stop types (LRT, jeepney stop, terminal, etc.).
+            </div>
+          </div>
+        </div>
+
+        <div class="help-section">
+          <div class="help-section-title">💡 Tips for Best Results</div>
+          <div class="help-tip">⚠️ <strong>Weak signal?</strong> ETA may be delayed. Return to Home and wait a moment before refreshing.</div>
+          <div class="help-tip">📶 Connect to stable Wi-Fi or mobile data before using the app for more accurate tracking.</div>
+          <div class="help-tip">🕐 Tracking works best during regular operating hours: <strong>5:00 AM – 11:00 PM</strong>.</div>
+          <div class="help-tip">🔴 Required fields (<strong>*</strong>) must be filled before the Submit button becomes active.</div>
+        </div>
+
+        <div class="help-section">
+          <div class="help-section-title">❓ Frequently Asked Questions</div>
+
+          <div class="help-faq">
+            <div class="help-faq-q" onclick="toggleFaq(this)">Why is the Submit button disabled? <span class="faq-arrow">▼</span></div>
+            <div class="help-faq-a">The Submit button is only enabled when all required fields (Vehicle Type, Current Stop, Destination) are filled in. Look for fields marked with a red *.</div>
+          </div>
+          <div class="help-faq">
+            <div class="help-faq-q" onclick="toggleFaq(this)">How accurate is the ETA? <span class="faq-arrow">▼</span></div>
+            <div class="help-faq-a">ETA is estimated using real-time vehicle data and traffic conditions. It may vary due to road congestion, weather, or vehicle availability. A strong internet connection gives better results.</div>
+          </div>
+          <div class="help-faq">
+            <div class="help-faq-q" onclick="toggleFaq(this)">What does "No active delay" mean? <span class="faq-arrow">▼</span></div>
+            <div class="help-faq-a">It means no traffic jams, road closures, or route disruptions are reported along your selected route. Your vehicle is expected to arrive on schedule.</div>
+          </div>
+          <div class="help-faq">
+            <div class="help-faq-q" onclick="toggleFaq(this)">Can I track tricycles? <span class="faq-arrow">▼</span></div>
+            <div class="help-faq-a">Yes! Select "Tricycle" as your vehicle type. Note that tricycles operate on shorter routes within the barangay and may not be available for all destinations.</div>
+          </div>
+          <div class="help-faq">
+            <div class="help-faq-q" onclick="toggleFaq(this)">What is the Tracking Reference Number? <span class="faq-arrow">▼</span></div>
+            <div class="help-faq-a">A unique code (e.g., TTS-2026-041) generated after you submit a tracking request. Keep it for support inquiries or to look up your tracking history at the barangay office.</div>
+          </div>
+        </div>
+
+        <div class="help-section">
+          <div class="help-section-title">📞 Contact Support</div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:14px;font-size:12px;color:var(--text);line-height:2;">
+            <div>🏢 <strong>Barangay Transport Office</strong></div>
+            <div>📱 Hotline: <strong>0917-123-4567</strong></div>
+            <div>📧 transport@barangay.gov.ph</div>
+            <div>🕐 Mon–Fri: 8:00 AM – 5:00 PM</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ═══════════ TRACKING OVERLAY ═══════════ -->
+    <div id="trackingOverlay" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.97);z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:40px 28px;text-align:center;">
+      <!-- FIX: gave the icon div an id so we can target it directly with textContent -->
+      <div id="overlayVehicleIcon" style="width:80px;height:80px;background:var(--primary-pale);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;animation:spinBounce 1.2s ease-in-out infinite alternate;">🚌</div>
+      <div>
+        <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:20px;color:var(--text);margin-bottom:6px;">Tracking in Progress</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.6;">Locating your vehicle heading to<br><strong style="color:var(--primary)" id="overlayDest">destination</strong>...</div>
+      </div>
+      <div style="width:100%;background:var(--border);border-radius:20px;height:8px;overflow:hidden;">
+        <div id="trackingBar" style="height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-light));border-radius:20px;width:0%;transition:none;"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+        <div class="track-step" id="ts1" style="display:flex;align-items:center;gap:10px;background:var(--primary-pale);border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;color:var(--primary);font-weight:600;opacity:1;">
+          <span>✅</span> Connecting to transit network...
+        </div>
+        <div class="track-step" id="ts2" style="display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;color:var(--text-muted);font-weight:500;opacity:0.5;">
+          <span>🔍</span> Scanning nearby vehicles...
+        </div>
+        <div class="track-step" id="ts3" style="display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;color:var(--text-muted);font-weight:500;opacity:0.5;">
+          <span>📡</span> Calculating ETA...
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 6: FULL ZOOMABLE MAP -->
+    <div class="screen" id="screen6">
+      <div class="screen-header">
+        <button class="back-btn" onclick="goTo(4)">←</button>
+        <div>
+          <div class="screen-header-title">Full Route Map</div>
+          <div class="screen-header-sub">Pinch or use +/− to zoom</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:6px;">
+          <button onclick="mapZoom(1.3)" style="width:32px;height:32px;background:var(--primary);color:white;border:none;border-radius:8px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;">+</button>
+          <button onclick="mapZoom(0.77)" style="width:32px;height:32px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--text);">−</button>
+        </div>
+      </div>
+
+      <div style="padding:6px 16px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <span style="font-size:11px;color:var(--text-muted);">Zoom:</span>
+        <div style="flex:1;background:var(--border);height:4px;border-radius:2px;"><div id="zoomBar" style="height:100%;background:var(--primary);border-radius:2px;width:33%;transition:width 0.2s;"></div></div>
+        <span id="zoomLabel" style="font-size:11px;font-weight:700;color:var(--primary);min-width:32px;">1×</span>
+        <span style="font-size:10px;color:var(--text-muted);">Drag to pan</span>
+      </div>
+
+      <div style="flex:1;overflow:auto;position:relative;cursor:grab;background:#dde8f0;" id="mapViewport">
+        <div id="mapCanvas" style="position:relative;transform-origin:0 0;will-change:transform;touch-action:none;display:inline-block;">
+          <svg width="1100" height="1400" viewBox="0 0 1100 1400" xmlns="http://www.w3.org/2000/svg">
+            <rect width="1100" height="1400" fill="#dde8f0"/>
+            <path d="M0,900 Q200,880 400,910 Q600,940 800,900 Q1000,860 1100,890 L1100,960 Q900,990 700,960 Q500,930 300,970 Q150,990 0,960 Z" fill="#b8d4e8" opacity="0.6"/>
+            <text x="550" y="940" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="13" fill="#7aaec8" font-style="italic">Pasig River</text>
+            <rect x="20" y="20" width="220" height="110" rx="6" fill="#ccd8e4"/>
+            <rect x="20" y="145" width="160" height="90" rx="6" fill="#ccd8e4"/>
+            <rect x="20" y="250" width="220" height="120" rx="6" fill="#ccd8e4"/>
+            <rect x="290" y="250" width="230" height="170" rx="8" fill="#b8d8c4" stroke="#1a6b3c" stroke-width="2"/>
+            <text x="405" y="322" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="16" fill="#1a6b3c">SAN BEDA</text>
+            <text x="405" y="342" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="16" fill="#1a6b3c">UNIVERSITY</text>
+            <text x="405" y="360" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#2d9b59">Mendiola, Manila</text>
+            <rect x="540" y="20" width="200" height="110" rx="6" fill="#ccd8e4"/>
+            <rect x="540" y="145" width="160" height="90" rx="6" fill="#ccd8e4"/>
+            <text x="620" y="100" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#aaa">UST</text>
+            <rect x="20" y="390" width="200" height="130" rx="6" fill="#ccd8e4"/>
+            <rect x="20" y="540" width="160" height="100" rx="6" fill="#ccd8e4"/>
+            <rect x="20" y="656" width="220" height="120" rx="6" fill="#ccd8e4"/>
+            <rect x="290" y="450" width="200" height="140" rx="6" fill="#ccd8e4"/>
+            <rect x="290" y="610" width="200" height="120" rx="6" fill="#ccd8e4"/>
+            <rect x="540" y="250" width="180" height="140" rx="6" fill="#ccd8e4"/>
+            <rect x="540" y="410" width="180" height="130" rx="6" fill="#ccd8e4"/>
+            <rect x="540" y="560" width="180" height="120" rx="6" fill="#ccd8e4"/>
+            <rect x="760" y="20" width="300" height="160" rx="8" fill="#d4e4f0"/>
+            <text x="910" y="105" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="14" fill="#6b7a90">CUBAO</text>
+            <rect x="760" y="200" width="300" height="140" rx="6" fill="#ccd8e4"/>
+            <rect x="760" y="360" width="300" height="140" rx="6" fill="#ccd8e4"/>
+            <rect x="760" y="520" width="300" height="140" rx="6" fill="#ccd8e4"/>
+            <rect x="760" y="680" width="300" height="160" rx="8" fill="#d4e4f0"/>
+            <text x="910" y="765" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="14" fill="#6b7a90">ORTIGAS</text>
+            <rect x="728" y="0" width="52" height="1400" fill="#e8e8e8"/>
+            <rect x="20" y="796" width="700" height="80" rx="6" fill="#ccd8e4"/>
+            <rect x="20" y="1000" width="700" height="120" rx="6" fill="#ccd8e4"/>
+            <rect x="20" y="1140" width="300" height="100" rx="6" fill="#ccd8e4"/>
+            <rect x="340" y="1140" width="300" height="100" rx="6" fill="#ccd8e4"/>
+            <rect x="20" y="1260" width="400" height="120" rx="8" fill="#d4e4f0"/>
+            <text x="220" y="1325" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="13" fill="#6b7a90">MOA COMPLEX</text>
+            <rect x="760" y="860" width="300" height="120" rx="6" fill="#ccd8e4"/>
+            <rect x="760" y="1000" width="300" height="120" rx="6" fill="#ccd8e4"/>
+            <rect x="760" y="1140" width="300" height="240" rx="8" fill="#d4e4f0"/>
+            <text x="910" y="1265" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="13" fill="#6b7a90">ANTIPOLO</text>
+            <rect x="258" y="0" width="52" height="1400" fill="#f0f0f0"/>
+            <rect x="0" y="228" width="1100" height="46" fill="#f0f0f0"/>
+            <rect x="0" y="118" width="1100" height="38" fill="#f4f4f4"/>
+            <rect x="0" y="370" width="1100" height="40" fill="#f0f0f0"/>
+            <rect x="0" y="518" width="760" height="38" fill="#f0f0f0"/>
+            <rect x="0" y="748" width="1100" height="46" fill="#e8e8e8"/>
+            <rect x="0" y="948" width="1100" height="46" fill="#e8e8e8"/>
+            <rect x="0" y="1118" width="1100" height="46" fill="#e8e8e8"/>
+            <rect x="0" y="1250" width="760" height="38" fill="#f0f0f0"/>
+            <rect x="500" y="0" width="32" height="1400" fill="#f5f5f5" opacity="0.8"/>
+            <rect x="100" y="0" width="28" height="1400" fill="#f5f5f5" opacity="0.7"/>
+            <line x1="284" y1="0" x2="284" y2="1400" stroke="#e0e0e0" stroke-width="1.5" stroke-dasharray="16,12"/>
+            <line x1="0" y1="137" x2="1100" y2="137" stroke="#e0e0e0" stroke-width="1.5" stroke-dasharray="16,12"/>
+            <line x1="0" y1="251" x2="1100" y2="251" stroke="#e0e0e0" stroke-width="1.5" stroke-dasharray="16,12"/>
+            <line x1="754" y1="0" x2="754" y2="1400" stroke="#e0e0e0" stroke-width="1.5" stroke-dasharray="16,12"/>
+            <line x1="0" y1="771" x2="1100" y2="771" stroke="#e0e0e0" stroke-width="1.5" stroke-dasharray="16,12"/>
+            <text x="284" y="112" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" fill="#bbb" font-style="italic">Mendiola St.</text>
+            <text x="650" y="112" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" fill="#bbb" font-style="italic">España Blvd.</text>
+            <text x="150" y="246" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#bbb" font-style="italic">Lacson Ave.</text>
+            <text x="630" y="246" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#bbb" font-style="italic">C.M. Recto Ave.</text>
+            <text x="150" y="368" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#bbb" font-style="italic">P. Campa St.</text>
+            <text x="754" y="112" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" fill="#bbb" font-style="italic">EDSA</text>
+            <text x="150" y="766" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#bbb" font-style="italic">Aurora Blvd.</text>
+            <text x="400" y="966" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#bbb" font-style="italic">Quezon Ave.</text>
+            <polyline points="284,430 284,370 284,250 284,130 500,130 700,130" fill="none" stroke="#2d9b59" stroke-width="5" stroke-dasharray="14,8" opacity="0.75"/>
+            <polyline points="284,430 284,370 284,250 116,250 116,130 116,0" fill="none" stroke="#3b5bdb" stroke-width="5" stroke-dasharray="14,8" opacity="0.65"/>
+            <polyline points="500,130 500,0 754,0 754,200 910,200" fill="none" stroke="#f4a224" stroke-width="5" stroke-dasharray="14,8" opacity="0.7"/>
+            <polyline points="284,430 284,540 284,770 500,770 754,770 754,960 550,1130 400,1260" fill="none" stroke="#7950f2" stroke-width="4" stroke-dasharray="14,8" opacity="0.6"/>
+            <polyline points="754,200 754,770 910,770 910,1265" fill="none" stroke="#e03c3c" stroke-width="4" stroke-dasharray="14,8" opacity="0.6"/>
+            <text x="580" y="118" font-family="DM Sans,sans-serif" font-size="10" fill="#2d9b59" font-weight="700">→ Recto / Divisoria</text>
+            <text x="116" y="82" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="10" fill="#3b5bdb" font-weight="700" transform="rotate(-90,116,82)">↑ Quiapo</text>
+            <text x="840" y="118" font-family="DM Sans,sans-serif" font-size="10" fill="#f4a224" font-weight="700">→ Cubao</text>
+            <text x="420" y="1248" font-family="DM Sans,sans-serif" font-size="10" fill="#7950f2" font-weight="700">→ MOA</text>
+            <text x="920" y="1140" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="10" fill="#e03c3c" font-weight="700">↓ Antipolo</text>
+            <g><rect x="272" y="350" width="30" height="18" rx="4" fill="#f4a224" stroke="#b45a00" stroke-width="1.5"/><text x="287" y="363" text-anchor="middle" font-size="12">🚌</text></g>
+            <g><rect x="560" y="118" width="30" height="18" rx="4" fill="#2d9b59" stroke="#1a6b3c" stroke-width="1.5"/><text x="575" y="131" text-anchor="middle" font-size="12">🚌</text></g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'San Beda University Stop','🚌 Jeepney · 🛺 Tricycle','2 min','#1a6b3c')">
+              <circle cx="284" cy="430" r="30" fill="#1a6b3c" opacity="0"><animate attributeName="r" values="18;32;18" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.2;0;0.2" dur="2s" repeatCount="indefinite"/></circle>
+              <circle cx="284" cy="430" r="18" fill="#1a6b3c" stroke="white" stroke-width="3"/>
+              <text x="284" y="436" text-anchor="middle" font-size="14">📍</text>
+              <rect x="305" y="417" width="140" height="26" rx="5" fill="white" opacity="0.96"/>
+              <text x="375" y="433" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="12" fill="#1a2233">San Beda Univ. ★</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Mendiola Stop','🚌 Jeepney','5 min','#2d9b59')">
+              <circle cx="284" cy="250" r="15" fill="#2d9b59" stroke="white" stroke-width="3"/>
+              <text x="284" y="255" text-anchor="middle" font-size="11">🚏</text>
+              <rect x="302" y="239" width="102" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="353" y="253" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Mendiola</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'LRT Legarda Station','🚇 LRT Line 1 · 🚌 Jeepney','8 min','#3b5bdb')">
+              <circle cx="630" cy="130" r="16" fill="#3b5bdb" stroke="white" stroke-width="3"/>
+              <text x="630" y="135" text-anchor="middle" font-size="12">🚇</text>
+              <rect x="648" y="118" width="150" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="723" y="132" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">LRT Legarda Stn.</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Lacson Ave Stop','🚌 Jeepney','4 min','#7950f2')">
+              <circle cx="116" cy="250" r="14" fill="#7950f2" stroke="white" stroke-width="3"/>
+              <text x="116" y="255" text-anchor="middle" font-size="11">🚏</text>
+              <rect x="132" y="239" width="100" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="182" y="253" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Lacson Ave.</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Legarda Waiting Stop','🚌 Jeepney','6 min','#2d9b59')">
+              <circle cx="500" cy="130" r="14" fill="#2d9b59" stroke="white" stroke-width="3"/>
+              <text x="500" y="135" text-anchor="middle" font-size="11">🚏</text>
+              <rect x="516" y="118" width="140" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="586" y="132" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Legarda Waiting Stop</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Stop n\'Shop / Sta. Mesa','🚌 Jeepney · 🛺 Tricycle','10 min','#f4a224')">
+              <circle cx="284" cy="540" r="14" fill="#f4a224" stroke="white" stroke-width="3"/>
+              <text x="284" y="545" text-anchor="middle" font-size="11">🏪</text>
+              <rect x="302" y="528" width="164" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="384" y="542" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Stop n\'Shop / Sta. Mesa</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Recto Jeep Terminal','🚌 Jeepney · 🛺 Tricycle','12 min','#e03c3c')">
+              <circle cx="284" cy="370" r="15" fill="#e03c3c" stroke="white" stroke-width="3"/>
+              <text x="284" y="375" text-anchor="middle" font-size="11">🛺</text>
+              <rect x="302" y="358" width="148" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="376" y="372" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Recto Jeep Terminal</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Cubao Bus Terminal','🚍 Bus · 🚌 Jeepney','30 min','#e03c3c')">
+              <circle cx="910" cy="200" r="16" fill="#e03c3c" stroke="white" stroke-width="3"/>
+              <text x="910" y="205" text-anchor="middle" font-size="12">🚍</text>
+              <rect x="760" y="188" width="144" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="832" y="202" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Cubao Bus Terminal</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Robinsons Magnolia Stop','🚌 Jeepney · 🚍 Bus','22 min','#f4a224')">
+              <circle cx="754" cy="380" r="14" fill="#f4a224" stroke="white" stroke-width="3"/>
+              <text x="754" y="385" text-anchor="middle" font-size="11">🏬</text>
+              <rect x="590" y="368" width="160" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="670" y="382" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Robinsons Magnolia</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'SM Megamall / Shangri-La EDSA','🚌 Jeepney · 🚍 Bus · 🚇 MRT','25 min','#3b5bdb')">
+              <circle cx="754" cy="560" r="15" fill="#3b5bdb" stroke="white" stroke-width="3"/>
+              <text x="754" y="565" text-anchor="middle" font-size="12">🏢</text>
+              <rect x="590" y="547" width="160" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="670" y="561" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">SM Megamall / ShangriLa</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'MOA Complex Stop','🚌 Jeepney · 🚍 Bus','55 min','#7950f2')">
+              <circle cx="400" cy="1280" r="16" fill="#7950f2" stroke="white" stroke-width="3"/>
+              <text x="400" y="1285" text-anchor="middle" font-size="12">🛍️</text>
+              <rect x="418" y="1268" width="128" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="482" y="1282" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">MOA Complex</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Antipolo Terminal','🚌 Jeepney · 🚍 Bus','60 min','#e03c3c')">
+              <circle cx="910" cy="1280" r="16" fill="#e03c3c" stroke="white" stroke-width="3"/>
+              <text x="910" y="1285" text-anchor="middle" font-size="12">🏔️</text>
+              <rect x="760" y="1268" width="100" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="810" y="1282" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Antipolo</text>
+            </g>
+            <g style="cursor:pointer;" onclick="showMapPopup(event,'Greenhills Mall Stop','🚌 Jeepney · 🚍 Bus','20 min','#2d9b59')">
+              <circle cx="754" cy="770" r="14" fill="#2d9b59" stroke="white" stroke-width="3"/>
+              <text x="754" y="775" text-anchor="middle" font-size="11">🏬</text>
+              <rect x="590" y="758" width="120" height="22" rx="5" fill="white" opacity="0.96"/>
+              <text x="650" y="772" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#1a2233">Greenhills Mall</text>
+            </g>
+            <g transform="translate(1060,60)">
+              <circle cx="0" cy="0" r="26" fill="white" opacity="0.94" stroke="#d6dfe8" stroke-width="2"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a2233">N</text>
+              <text x="0" y="17" text-anchor="middle" font-size="10" fill="#999">S</text>
+              <text x="-17" y="5" text-anchor="middle" font-size="10" fill="#999">W</text>
+              <text x="17" y="5" text-anchor="middle" font-size="10" fill="#999">E</text>
+              <polygon points="0,-19 4,0 0,-6 -4,0" fill="#e03c3c"/>
+              <polygon points="0,19 4,0 0,6 -4,0" fill="#bbb"/>
+            </g>
+          </svg>
+        </div>
+
+        <div id="mapPopup" style="position:absolute;background:white;border-radius:10px;padding:10px 14px;box-shadow:0 4px 20px rgba(0,0,0,0.18);font-size:12px;color:var(--text);pointer-events:none;opacity:0;transition:opacity 0.2s;white-space:nowrap;z-index:20;display:none;border-left:4px solid #1a6b3c;">
+          <strong id="mpName" style="display:block;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;color:var(--text);margin-bottom:2px;"></strong>
+          <span id="mpDetail" style="color:var(--text-muted);font-size:11px;display:block;"></span>
+          <span id="mpEta" style="font-family:'Nunito',sans-serif;font-weight:800;font-size:12px;display:block;margin-top:3px;"></span>
+        </div>
+      </div>
+
+      <div style="background:var(--white);border-top:1.5px solid var(--border);padding:10px 14px;display:flex;gap:14px;overflow-x:auto;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;color:var(--text-muted);">
+          <div style="width:20px;height:3px;background:#2d9b59;border-radius:2px;"></div>Legarda/Recto
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;color:var(--text-muted);">
+          <div style="width:20px;height:3px;background:#3b5bdb;border-radius:2px;"></div>Quiapo/España
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;color:var(--text-muted);">
+          <div style="width:20px;height:3px;background:#f4a224;border-radius:2px;"></div>Cubao
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;color:var(--text-muted);">
+          <div style="width:20px;height:3px;background:#7950f2;border-radius:2px;"></div>MOA
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;color:var(--text-muted);">
+          <div style="width:20px;height:3px;background:#e03c3c;border-radius:2px;"></div>Antipolo
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .phone -->
+  <div class="screen-label" id="screenLabel">Screen 1 of 6 — Home / Dashboard</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const screenLabels = [
+    '',
+    'Screen 1 of 6 — Home / Dashboard',
+    'Screen 2 of 6 — Main Task (Track Vehicle)',
+    'Screen 3 of 6 — Result / Confirmation',
+    'Screen 4 of 6 — Nearby Stops',
+    'Screen 5 of 6 — Help Center',
+    'Screen 6 of 6 — Full Route Map',
+  ];
+
+  function goTo(n) {
+    document.querySelectorAll('.screen').forEach((s, i) => s.classList.toggle('active', i + 1 === n));
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i + 1 === n));
+    document.getElementById('screenLabel').textContent = screenLabels[n];
+  }
+
+  function validate() {
+    const v = document.getElementById('vehicleType').value;
+    const s = document.getElementById('currentStop').value;
+    const d = document.getElementById('destination').value;
+    const ok = v && s && d;
+    document.getElementById('submitBtn').disabled = !ok;
+    document.getElementById('trackingInd').style.display = ok ? 'flex' : 'none';
+    const note = document.getElementById('reqNote');
+    if (ok) { note.textContent = '✅ All required fields are complete'; note.style.color = 'var(--primary)'; }
+    else { note.textContent = '* Required fields must be filled to continue'; note.style.color = ''; }
+    if (v) document.getElementById('vehicleType').classList.add('valid');
+    if (s) document.getElementById('currentStop').classList.add('valid');
+    if (d) document.getElementById('destination').classList.add('valid');
+  }
+
+  const routeLabels = {
+    legarda:'Legarda', quiapo:'Quiapo', recto:'Recto',
+    divisoria:'Divisoria', magsaysay:'Magsaysay Boulevard',
+    espana:'España', naia:'NAIA (Airport)', cubao:'Cubao',
+    robinsons:'Robinsons Magnolia', shangrila:'Shangri-La Plaza EDSA',
+    moa:'MOA Complex', megamall:'SM Megamall',
+    rockwell:'Rockwell Power Plant', antipolo:'Antipolo',
+    greenhills:'Greenhills Mall', estancia:'Estancia Mall', stopshop:'Stop & Shop'
+  };
+  const etaMap = {
+    legarda:'5 minutes', quiapo:'10 minutes', recto:'12 minutes',
+    divisoria:'18 minutes', magsaysay:'8 minutes', espana:'7 minutes',
+    naia:'45 minutes', cubao:'30 minutes', robinsons:'22 minutes',
+    shangrila:'28 minutes', moa:'55 minutes', megamall:'25 minutes',
+    rockwell:'35 minutes', antipolo:'60 minutes', greenhills:'20 minutes',
+    estancia:'24 minutes', stopshop:'6 minutes'
+  };
+
+  function randJeepPlate() {
+    const letters = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+    const l = () => letters[Math.floor(Math.random() * letters.length)];
+    const n = () => Math.floor(Math.random() * 10);
+    return l()+l()+l()+'-'+n()+n()+n()+n();
+  }
+  function randTricyclePlate() {
+    const letters = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+    const l = () => letters[Math.floor(Math.random() * letters.length)];
+    const n = () => Math.floor(Math.random() * 10);
+    const prefix = ['TM','MT','TC','TR','TL'][Math.floor(Math.random()*5)];
+    return prefix+'-'+n()+n()+n()+n();
+  }
+  const jeepTypes   = ['Traditional','Modern Jeepney','Mini Bus Jeepney','Sarao Jeepney'];
+  const tricycleTypes = ['Standard Sidecar','Motorized Tricycle','E-Trike','Kulig'];
+
+  function submitForm() {
+    const v = document.getElementById('vehicleType');
+    const s = document.getElementById('currentStop');
+    const d = document.getElementById('destination');
+    let ok = true;
+    if (!v.value) { document.getElementById('err-vehicle').classList.add('show'); v.classList.add('error'); ok = false; }
+    if (!s.value) { document.getElementById('err-stop').classList.add('show'); s.classList.add('error'); ok = false; }
+    if (!d.value) { document.getElementById('err-dest').classList.add('show'); d.classList.add('error'); ok = false; }
+    if (!ok) return;
+
+    const isTricycle = v.value === 'tricycle';
+    const vMap = { jeepney:'🚌 Jeepney', tricycle:'🛺 Tricycle' };
+    const plate = isTricycle ? randTricyclePlate() : randJeepPlate();
+    const subType = isTricycle
+      ? tricycleTypes[Math.floor(Math.random() * tricycleTypes.length)]
+      : jeepTypes[Math.floor(Math.random() * jeepTypes.length)];
+
+    document.getElementById('r-vehicle-type-label').textContent = isTricycle ? '🛺 Tricycle Type' : '🚌 Jeepney Type';
+    document.getElementById('r-vehicle').textContent = vMap[v.value] || v.value;
+    document.getElementById('r-vehicle-subtype').textContent = subType;
+    document.getElementById('r-plate').textContent = plate;
+    document.getElementById('r-route').textContent = routeLabels[d.value] || d.value;
+    document.getElementById('r-eta').textContent = etaMap[d.value] || '8 minutes';
+    document.getElementById('refNum').textContent = 'REF: TTS-2026-' + String(Math.floor(Math.random() * 900) + 100);
+
+    ['ts1','ts2','ts3'].forEach((id,i) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.background = i===0 ? 'var(--primary-pale)' : 'var(--bg)';
+      el.style.color       = i===0 ? 'var(--primary)'      : 'var(--text-muted)';
+      el.style.opacity     = i===0 ? '1' : '0.5';
+      el.querySelector('span').textContent = ['✅','🔍','📡'][i];
+    });
+
+    const overlay = document.getElementById('trackingOverlay');
+    document.getElementById('overlayDest').textContent = routeLabels[d.value] || d.value;
+
+    // ── THE FIX: jeepney shows 🚌 dancing, tricycle shows 🛺 dancing ──
+    document.getElementById('overlayVehicleIcon').textContent = isTricycle ? '🛺' : '🚌';
+
+    overlay.style.display = 'flex';
+
+    const bar = document.getElementById('trackingBar');
+    bar.style.width = '0%';
+    const duration = 4000 + Math.random() * 3000;
+    let start = null;
+    function animBar(ts) {
+      if (!start) start = ts;
+      const pct = Math.min(((ts - start) / duration) * 100, 100);
+      bar.style.width = pct + '%';
+      if (pct < 100) requestAnimationFrame(animBar);
+      else { overlay.style.display = 'none'; goTo(3); }
+    }
+    setTimeout(() => {
+      const ts2 = document.getElementById('ts2');
+      if (ts2) { ts2.style.background='var(--primary-pale)'; ts2.style.color='var(--primary)'; ts2.style.opacity='1'; ts2.querySelector('span').textContent='✅'; }
+    }, duration * 0.42);
+    setTimeout(() => {
+      const ts3 = document.getElementById('ts3');
+      if (ts3) { ts3.style.background='var(--primary-pale)'; ts3.style.color='var(--primary)'; ts3.style.opacity='1'; ts3.querySelector('span').textContent='✅'; }
+    }, duration * 0.78);
+    requestAnimationFrame(animBar);
+  }
+
+  function handleNotif(val) {
+    const banner = document.getElementById('notifBanner');
+    const configs = {
+      push: { bg:'#e8f0fe', border:'#3b5bdb', color:'#3b5bdb', icon:'🔔', msg:'<strong>Push notifications enabled.</strong> You will receive an alert when your vehicle is 2 minutes away.' },
+      sms:  { bg:'#e8f5ee', border:'#1a6b3c', color:'#1a6b3c', icon:'📱', msg:'<strong>SMS alerts enabled.</strong> A text message will be sent to your registered number when your ride is near.' },
+      none: { bg:'#f5f5f5', border:'#aaa',     color:'#666',    icon:'🔕', msg:'<strong>No notification selected.</strong> You will not receive any alerts. You can check ETA manually.' },
+    };
+    if (!val || !configs[val]) { banner.style.display = 'none'; return; }
+    const c = configs[val];
+    banner.style.cssText = 'display:block;margin-top:8px;border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;line-height:1.5;background:' + c.bg + ';border-left:3px solid ' + c.border + ';color:' + c.color + ';';
+    banner.innerHTML = c.icon + ' ' + c.msg;
+  }
+
+  function resetForm() {
+    ['vehicleType','currentStop','destination','terminal','notifOption'].forEach(id => {
+      const el = document.getElementById(id); el.value = ''; el.classList.remove('error','valid');
+    });
+    ['err-vehicle','err-stop','err-dest'].forEach(id => document.getElementById(id).classList.remove('show'));
+    document.getElementById('submitBtn').disabled = true;
+    document.getElementById('trackingInd').style.display = 'none';
+    const note = document.getElementById('reqNote'); note.textContent = '* Required fields must be filled to continue'; note.style.color = '';
+    goTo(1);
+  }
+
+  function resetAll() { resetForm(); goTo(2); }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function showStop(name, detail, cx, cy) {
+    const popup = document.getElementById('stopPopup');
+    document.getElementById('popupName').textContent = name;
+    document.getElementById('popupDetail').innerHTML = detail;
+    const svg = document.getElementById('mapSvg');
+    const rect = svg.getBoundingClientRect();
+    const scaleX = rect.width / 368;
+    const scaleY = rect.height / 580;
+    let left = (cx * scaleX) + 16;
+    let top = (cy * scaleY) - 52;
+    if (left + 200 > rect.width) left = (cx * scaleX) - 215;
+    if (top < 70) top = (cy * scaleY) + 20;
+    popup.style.left = left + 'px';
+    popup.style.top = top + 'px';
+    popup.classList.add('visible');
+    clearTimeout(popup._timer);
+    popup._timer = setTimeout(() => popup.classList.remove('visible'), 3200);
+  }
+
+  let _mScale = 0.28;
+  const _MIN = 0.18, _MAX = 2.0;
+
+  function _applyScale() {
+    const canvas = document.getElementById('mapCanvas');
+    if (!canvas) return;
+    canvas.style.transform = 'scale(' + _mScale + ')';
+    canvas.style.transformOrigin = '0 0';
+    const pct = ((_mScale - _MIN) / (_MAX - _MIN)) * 100;
+    const bar = document.getElementById('zoomBar');
+    const lbl = document.getElementById('zoomLabel');
+    if (bar) bar.style.width = Math.max(4, Math.min(100, pct)) + '%';
+    if (lbl) lbl.textContent = _mScale.toFixed(1) + '×';
+  }
+
+  function mapZoom(factor) {
+    _mScale = Math.min(_MAX, Math.max(_MIN, _mScale * factor));
+    _applyScale();
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(_applyScale, 100);
+  });
+
+  (function() {
+    const _orig = goTo;
+    goTo = function(n) { _orig(n); if (n === 6) setTimeout(_applyScale, 60); };
+  })();
+
+  (function() {
+    let drag = false, sx, sy, sl, st;
+    document.addEventListener('mousedown', function(e) {
+      const vp = document.getElementById('mapViewport');
+      if (!vp || !vp.contains(e.target)) return;
+      drag = true; sx = e.pageX; sy = e.pageY; sl = vp.scrollLeft; st = vp.scrollTop;
+      vp.style.cursor = 'grabbing';
+    });
+    document.addEventListener('mousemove', function(e) {
+      if (!drag) return;
+      const vp = document.getElementById('mapViewport');
+      if (!vp) return;
+      vp.scrollLeft = sl - (e.pageX - sx);
+      vp.scrollTop  = st - (e.pageY - sy);
+    });
+    document.addEventListener('mouseup', function() {
+      drag = false;
+      const vp = document.getElementById('mapViewport');
+      if (vp) vp.style.cursor = 'grab';
+    });
+    let t0x, t0y, tsl, tst;
+    document.addEventListener('touchstart', function(e) {
+      const vp = document.getElementById('mapViewport');
+      if (!vp || !vp.contains(e.target)) return;
+      t0x = e.touches[0].pageX; t0y = e.touches[0].pageY;
+      tsl = vp.scrollLeft; tst = vp.scrollTop;
+    }, {passive:true});
+    document.addEventListener('touchmove', function(e) {
+      const vp = document.getElementById('mapViewport');
+      if (!vp || t0x === undefined) return;
+      vp.scrollLeft = tsl - (e.touches[0].pageX - t0x);
+      vp.scrollTop  = tst - (e.touches[0].pageY - t0y);
+    }, {passive:true});
+    document.addEventListener('wheel', function(e) {
+      const vp = document.getElementById('mapViewport');
+      if (!vp || !vp.contains(e.target)) return;
+      e.preventDefault();
+      mapZoom(e.deltaY < 0 ? 1.12 : 0.89);
+    }, {passive:false});
+  })();
+
+  function showMapPopup(event, name, detail, eta, color) {
+    event.stopPropagation();
+    const popup = document.getElementById('mapPopup');
+    if (!popup) return;
+    document.getElementById('mpName').textContent = name;
+    document.getElementById('mpDetail').textContent = detail;
+    document.getElementById('mpEta').textContent = '⏱ ETA: ' + eta;
+    document.getElementById('mpEta').style.color = color;
+    popup.style.borderLeftColor = color;
+    popup.style.display = 'block';
+    const vp = document.getElementById('mapViewport');
+    const vpRect = vp.getBoundingClientRect();
+    let left = event.clientX - vpRect.left + 14;
+    let top  = event.clientY - vpRect.top  - 75;
+    if (left + 220 > vpRect.width)  left = event.clientX - vpRect.left - 230;
+    if (top < 8) top = event.clientY - vpRect.top + 22;
+    popup.style.left = left + 'px';
+    popup.style.top  = top  + 'px';
+    popup.style.opacity = '1';
+    clearTimeout(popup._t);
+    popup._t = setTimeout(() => {
+      popup.style.opacity = '0';
+      setTimeout(() => { popup.style.display = 'none'; }, 200);
+    }, 3500);
+  }
+
+  document.addEventListener('click', function(e) {
+    const popup = document.getElementById('mapPopup');
+    if (popup && !e.target.closest('[onclick*="showMapPopup"]')) {
+      popup.style.opacity = '0';
+      setTimeout(() => { if (popup) popup.style.display = 'none'; }, 200);
+    }
+  });
+
+  function filterStops(query) {
+    const q = query.toLowerCase().trim();
+    const cards = document.querySelectorAll('#stopsListContainer .stop-card');
+    let found = 0;
+    cards.forEach(c => {
+      const match = !q || c.textContent.toLowerCase().includes(q);
+      c.style.display = match ? '' : 'none';
+      if (match) found++;
+    });
+    const msg = document.getElementById('noStopsMsg');
+    if (msg) msg.style.display = found === 0 ? 'block' : 'none';
+  }
+
+  function toggleFaq(el) {
+    const answer = el.nextElementSibling;
+    const arrow = el.querySelector('.faq-arrow');
+    const isOpen = answer.classList.contains('open');
+    document.querySelectorAll('.help-faq-a').forEach(a => a.classList.remove('open'));
+    document.querySelectorAll('.faq-arrow').forEach(a => a.classList.remove('open'));
+    if (!isOpen) { answer.classList.add('open'); arrow.classList.add('open'); }
+  }
+</script>
+</body>
+</html>
